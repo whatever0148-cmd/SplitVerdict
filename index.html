@@ -1,0 +1,171 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Split Verdict | Rate comparison</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f3eb;color:#162d31;font:16px/1.5 system-ui}main{max-width:1100px;margin:auto;padding:3vw 5vw}header,nav,.pair{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{border-bottom:2px solid;padding-bottom:14px;font:bold 14px monospace;letter-spacing:.08em}h1{font:normal clamp(38px,5vw,72px)/1.05 Georgia;letter-spacing:-.04em;margin:42px 0 15px}h2{font:normal 26px Georgia}section{padding:26px 0;border-top:1px solid #bdbeb4}article{background:#103339;color:white;padding:26px;border-radius:14px;margin:28px 0}button,label[for=file]{border:1px solid #859596;color:inherit;background:transparent;border-radius:8px;padding:10px 14px;font:inherit;cursor:pointer}button[aria-pressed=true],button:hover{background:#fcdb86;color:#172d30}input{max-width:100%}strong{color:#ffdc88}small{font:14px monospace}b{font-size:22px}.line{display:grid;grid-template-columns:25px 1fr 78px;align-items:center;margin:9px 0}.track{background:#ffffff20;border-radius:4px}.bar{height:17px;border-radius:4px;background:#83dccc;transition:width .3s}.line+.line .bar{background:#ffdc88}.group{padding:16px 0;border-bottom:1px solid #ffffff38}.group small{color:#ddedee}textarea{width:100%;font:15px/1.6 monospace;padding:14px;border-radius:8px;background:white;margin:12px 0}#error{color:#922410}summary{cursor:pointer}p{max-width:72ch}button:focus-visible,summary:focus-visible{outline:3px solid #d98049} @media(max-width:550px){article{padding:16px}main{padding:20px}nav button{font-size:14px}}
+
+:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #006862;outline-offset:4px}
+article :focus-visible{outline-color:#fff}
+button:disabled{opacity:.55;cursor:default;background:transparent}
+button[aria-pressed=true]{font-weight:700;border-color:#fcdb86}
+button,input,summary{min-height:44px}
+input::file-selector-button{font:inherit;padding:9px;border:1px solid #627779;background:white;border-radius:6px;cursor:pointer}
+h2{margin:0 0 12px}
+.group h2{margin:0;font:600 20px system-ui;overflow-wrap:anywhere}
+.group:first-child{padding:20px 0}
+.group:first-child h2{color:#ffdc88;font:normal 28px Georgia}
+.group:first-child .bar{height:24px}
+.group small{display:block;line-height:1.6;white-space:pre-wrap}
+.line span:last-child{text-align:right;font:bold 17px monospace}
+#story{font-size:18px}
+#why{color:#d4e5e4;margin-bottom:0}
+#status{color:#195b54}
+#status:empty,#error:empty{display:none}
+textarea{resize:vertical;border:1px solid #60797a}
+textarea[aria-invalid=true]{border:2px solid #922410}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+#apply{background:#103339;color:white}
+#apply:hover{background:#245555}
+summary{font-weight:600}
+@media(prefers-reduced-motion:reduce){.bar{transition:none}}
+@media(forced-colors:active){button[aria-pressed=true]{border:3px solid Highlight}.bar{background:CanvasText!important;forced-color-adjust:none}}
+</style>
+<main><header><span>◩ SPLIT VERDICT</span><span>LOCAL CSV ANALYSIS</span></header>
+<h1 id="title"></h1><p id="story"></p>
+<article aria-label="Success rates"><div class="pair"><small id="source"></small><div role="group" aria-label="Case mix"><button id="raw">Observed</button> <button id="same">Same mix</button></div></div><div id="plot"></div><p id="why"></p></article>
+<section><h2>Check your own headline</h2><p>The example compares two support teams on resolved tickets. Replace it with counts from any two groups. Higher rates are treated as better.</p>
+<div class="pair"><label>Load CSV <br><input type="file" accept=".csv,text/csv" id="file"></label><button id="template">Download sample CSV</button></div>
+<p id="hint">Paste counts and select Check counts, or load a CSV to update immediately. Use 1 to 100 segments and files up to 100 KB.</p>
+<textarea id="data" rows="5" spellcheck="false" aria-label="CSV counts" aria-describedby="hint error">segment,a_success,a_total,b_success,b_total
+Routine,81,90,19,20
+Complex,2,10,24,80</textarea>
+<div class="actions"><button id="apply">Check counts</button><button id="reset">Restore sample</button><button id="save">Download findings</button><button id="export">Download counts CSV</button></div><p id="status" role="status"></p><p id="error" role="alert"></p></section>
+<details><summary>How to interpret the comparison</summary><p>Observed uses each team's own totals. Same mix gives both teams each segment's combined share of all cases. A reversal means the overall winner loses in every segment. This is Simpson's paradox. The comparison cannot establish cause or statistical significance. Use meaningful segments chosen before looking at results.</p><p>Use the exact header shown, unique segment names on one line each (quote names containing commas and double any embedded quotes), and positive totals up to one million per row. Avoid labels starting with an equals sign, plus sign, minus sign or at sign. Maximum 100 rows. All processing stays in this tab.</p></details></main>
+<script>
+function fields(line,i){
+ const cells=[]
+ let rest=line.trim()
+ while(true){
+  const match=rest.match(/^(?:"((?:[^"]|"")*)"\s*|([^",]*))(,|$)/)
+  if(!match||cells.length===5)throw Error('Check CSV columns and quotes on line '+i+'.')
+  cells.push((match[1]??match[2]).replaceAll('""','"').trim())
+  if(!match[3])return cells
+  rest=rest.slice(match[0].length).trimStart()
+ }
+}
+function audit(csv){
+ const [head,...lines]=csv.trim().split(/\r\n?|\n/)
+ const header=fields(head,1)
+ if(header.join(',')!=='segment,a_success,a_total,b_success,b_total'||header.length!==5||!lines.length||lines.length>100)throw Error('Use the sample header and 1 to 100 rows.')
+ const seen=new Set()
+ const rows=lines.map((line,i)=>{
+ const [name,...nums]=fields(line,i+2)
+ const [a,n,b,m]=nums.map(Number)
+ if(!name||/^[=+@\-]|[\x00-\x1f]/.test(name)||seen.has(name.toLowerCase())||nums.length!==4||nums.some(x=>!/^\d+$/.test(x)||Number(x)>1e6)||!n||!m||a>n||b>m)throw Error('Check line '+(i+2)+'. Use a unique text label without a formula prefix and four whole counts. Totals must be positive and cover successes.')
+ seen.add(name.toLowerCase())
+ return {name,a,n,b,m,sign:Math.sign(a*m-b*n)}
+ })
+ const sum=f=>rows.reduce((s,r)=>s+f(r),0)
+ const n=sum(r=>r.n),m=sum(r=>r.m),a=sum(r=>r.a),b=sum(r=>r.b)
+ const sign=Math.sign(Number(BigInt(a)*BigInt(m)-BigInt(b)*BigInt(n)))
+ // Compare the pooled rates as fractions so cancellation cannot turn a tie into a lead.
+ let diff=0n,den=1n
+ for(const r of rows){
+  const divisor=BigInt(r.n*r.m)
+  diff=diff*divisor+den*BigInt(r.a*r.m-r.b*r.n)*BigInt(r.n+r.m)
+  den*=divisor
+ }
+ const adjustedSign=diff>0n?1:diff<0n?-1:0
+ return {rows,sign,adjustedSign,flip:sign!==0&&rows.every(r=>r.sign===-sign),raw:[a/n,b/m],same:[sum(r=>r.a/r.n*(r.n+r.m))/(n+m),sum(r=>r.b/r.m*(r.n+r.m))/(n+m)]}
+}
+
+const pct=x=>(100*x).toFixed(2)+'%'
+function headline(r,mode){
+ const adjusted=mode==='same'
+ const sign=adjusted?r.adjustedSign:r.sign
+ const where=adjusted?'at the same mix':'overall'
+ if(!sign)return 'The rates tie '+where+'.'
+ const lead=sign>0?'A':'B'
+ return lead+' leads '+where+(!adjusted&&r.flip?' but trails in every segment.':'.')
+}
+function counts(r){
+ return ['segment,a_success,a_total,b_success,b_total',...r.rows.map(x=>
+  ['"'+x.name.replaceAll('"','""')+'"',x.a,x.n,x.b,x.m].join(','))].join('\r\n')
+}
+function findings(r,source){
+ return ['Split Verdict',source,...['raw','same'].map(k=>headline(r,k)+' A '+pct(r[k][0])+', B '+pct(r[k][1])),
+ 'Strict reversal: '+(r.flip?'Yes':'No'),'Same mix uses pooled case volumes. Descriptive only.','',
+ ...r.rows.map(x=>x.name+' | A '+pct(x.a/x.n)+' | B '+pct(x.b/x.m)),'',counts(r)].join('\n')
+}
+</script><script>
+const el=id=>document.getElementById(id),sample=el('data').value
+let result,mode='raw',revision=0
+function draw(){
+ const {rows,flip}=result
+ el('title').textContent=headline(result,mode)
+ el('story').textContent=mode==='same'
+  ?'Both teams now have the same share of cases in each segment. '+headline(result,'raw')
+  :flip?'The teams handled different mixes of cases. Select Same mix to compare them on equal terms.':'No strict reversal. Check each segment before acting on the overall rate.'
+ el('plot').replaceChildren()
+ function group(label,rates,caption){
+  const d=document.createElement('div');d.className='group'
+  const h=document.createElement('h2');h.textContent=label;d.append(h)
+  rates.forEach((x,i)=>{
+   const l=document.createElement('div');l.className='line'
+   l.innerHTML=(i?'B ':'A ')+'<div class="track" aria-hidden="true"><div class="bar"></div></div><span></span>'
+   l.querySelector('.bar').style.width=100*x+'%'
+   l.querySelector('span').textContent=pct(x);d.append(l)
+  })
+  const s=document.createElement('small');s.textContent=caption;d.append(s);el('plot').append(d)
+ }
+ for(const id of ['raw','same'])el(id).setAttribute('aria-pressed',String(id===mode))
+ const total=rows.reduce((s,r)=>s+r.n+r.m,0)
+ group(mode==='raw'?'Observed overall':'Adjusted overall',result[mode],mode==='raw'?'Actual case volumes':'Both teams weighted by pooled case volumes')
+ for(const r of rows)group(r.name,[r.a/r.n,r.b/r.m],'A '+r.a+'/'+r.n+'   ·   B '+r.b+'/'+r.m+'   ·   Pooled share '+pct((r.n+r.m)/total))
+ el('why').textContent='Only the case mix changes. The success rates within each segment stay fixed.'
+ el('status').textContent=el('title').textContent+' A '+pct(result[mode][0])+', B '+pct(result[mode][1])+'.'
+}
+function pending(message){
+ revision++
+ el('save').disabled=el('export').disabled=true
+ el('error').textContent=''
+ el('data').removeAttribute('aria-invalid')
+ el('status').textContent=message
+}
+function fail(message){
+ el('status').textContent=''
+ el('error').textContent=message+' Chart still shows the last valid data.'
+}
+function check(){
+ pending('')
+ try{result=audit(el('data').value)}
+ catch(e){el('data').setAttribute('aria-invalid','true');fail(e.message);return}
+ el('source').textContent=el('data').value===sample?'SAMPLE  /  SUPPORT TICKETS':'YOUR COUNTS'
+ mode='raw';draw()
+ el('save').disabled=el('export').disabled=false
+}
+el('apply').onclick=check
+el('reset').onclick=()=>{el('data').value=sample;check()}
+el('data').oninput=()=>pending('Press Check counts to update the chart.')
+el('file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return
+ e.target.value=''
+ pending('Reading CSV…')
+ const current=revision
+ if(f.size>100000)return fail('Choose a file up to 100 KB.')
+ let csv
+ try{csv=await f.text()}catch{if(current===revision)fail('Could not read this file. Try pasting the counts.');return}
+ if(current!==revision)return
+ el('data').value=csv;check()
+}
+for(const id of ['raw','same'])el(id).onclick=()=>{mode=id;draw();if(el('save').disabled)el('status').textContent+=' Showing the last valid counts.'}
+function download(name,text,type){
+ const a=document.createElement('a');a.download=name
+ a.href=URL.createObjectURL(new Blob([text],{type:type+';charset=utf-8'}))
+ document.body.append(a);a.click();a.remove()
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+el('save').onclick=()=>download('comparison.txt',findings(result,el('source').textContent),'text/plain')
+el('template').onclick=()=>download('sample.csv',sample,'text/csv')
+el('export').onclick=()=>download('counts.csv',counts(result),'text/csv')
+check()
+</script></html>
