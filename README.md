@@ -1,11 +1,13 @@
 # Split Verdict
 
+[Open the live demo](https://whatever0148-cmd.github.io/SplitVerdict/)
+
 Team A resolves 83% of tickets. Team B resolves 43%. Which team should train the other? Open index.html and click Same mix before you answer.
 
 A handled 90 routine tickets, B only 20. B did better on both routine and complex cases. If both teams handled 55% routine and 45% complex work, A would resolve 58.50% and B 65.75%. This is a constructed example of Simpson's paradox.
 
 ## Run
-Open index.html locally. No installation, network or account required. Run `node test.mjs` from this folder with a current Node.js installation. The tests run the embedded application logic and handlers against a minimal simulated document. Browser rendering, screen reader output and actual file downloads remain unverified for this revision.
+Open index.html locally. No installation, network or account required. Run `node test.mjs` from this folder with a current Node.js installation. The tests run the embedded application logic and handlers against a minimal simulated document. The same mix comparison was checked in Chrome. Screen reader output and actual file downloads remain unverified for this revision.
 
 ## Bring your own data
 Use the sample CSV header, then one row per mutually exclusive segment. A and B need the same success definition. Paste counts, press Check counts and download the comparison. The tool assumes higher rates are better, uses exact count comparisons before rounding and supports quoted labels. Small samples can be unstable. The adjustment gives a descriptive comparison, not evidence of causality.
