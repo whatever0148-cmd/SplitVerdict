@@ -1,6 +1,6 @@
 # Split Verdict
 
-[Open the live demo](https://whatever0148-cmd.github.io/SplitVerdict/)
+[Watch the captioned walkthrough](https://whatever0148-cmd.github.io/SplitVerdict/demo.mp4) · [Open the live demo](https://whatever0148-cmd.github.io/SplitVerdict/)
 
 Team A resolves 83% of tickets. Team B resolves 43%. Which team should train the other? Open index.html and click Same mix before you answer.
 
@@ -40,3 +40,7 @@ After an error the chart retains the last valid comparison. Correct the input an
 Observed divides each team's total successes by its total cases. Same mix multiplies each segment rate by its share of all cases across both teams and sums those contributions. The headline follows the selected view. A strict reversal requires one observed leader and the opposite leader in every segment. Any segment tie rules it out.
 
 Labels show two decimal places. Exact comparisons can distinguish rates that look identical when rounded. The pooled mix is one possible reference population. Results depend on the chosen segments and do not account for missing cases, uncertainty or differences within segments. Use a modern browser with JavaScript and BigInt enabled.
+
+## Walkthrough credits
+
+The clip uses the app’s own sample data, English captions, Google Gemini text to speech and original instrumental audio. Codex assisted with the script and production.
