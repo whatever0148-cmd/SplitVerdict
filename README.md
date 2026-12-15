@@ -12,12 +12,11 @@ Open index.html locally. No installation, network or account required. Run `node
 ## Bring your own data
 Use the sample CSV header, then one row per mutually exclusive segment. A and B need the same success definition. Paste counts, press Check counts and download the comparison. The tool assumes higher rates are better, uses exact count comparisons before rounding and supports quoted labels. Small samples can be unstable. The adjustment gives a descriptive comparison, not evidence of causality.
 
-## Syntax Hacks submission draft
+## A second example
 
-See [the full submission and demo script](SUBMISSION.md).
+Change B’s routine successes from 19 to 18 and check the counts again. The routine segment now ties at 90%. The strict reversal disappears.
 I built this for people deciding what to do with a dashboard headline. You can challenge the ranking, see the counts behind it and bring the evidence to a meeting without uploading a customer file. The example is synthetic. Codex generated the application, tests and draft text. No third party libraries or datasets.
 
-Before entry, publish a live demo and public source with permission, check the public links and record the actual interaction. Start with the two percentages, click Same mix within 10 seconds, then show how changing a single count can remove the reversal.
 
 ## CSV format
 
